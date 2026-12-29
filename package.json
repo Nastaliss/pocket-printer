@@ -1,6 +1,6 @@
 {
   "name": "pocket-print",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Print photos on the Xiaomi Mi Portable Photo Printer from a browser, over Web Serial.",
   "license": "MIT",
