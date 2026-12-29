@@ -107,13 +107,42 @@ Web Serial needs a secure context: HTTPS, or `localhost`.
   (4 MB compressed). It has no shell.
 
   ```sh
-  docker build --tag pocket-print .
-  docker run --rm -p 127.0.0.1:8080:8080 pocket-print
+  docker run --rm --read-only --cap-drop ALL -p 127.0.0.1:8080:8080 ghcr.io/nastaliss/local-photo-prints:latest
   ```
 
   The server sends the Content-Security-Policy of the build as an HTTP header, and adds
   `frame-ancestors 'none'`. It has no TLS: put a reverse proxy with a certificate in front of it
-  for a phone.
+  for a phone. The server needs no writable path and no capability.
+
+  | Image tag | Meaning |
+  |---|---|
+  | `latest` | The last release |
+  | `X.Y.Z` | One release |
+  | `X.Y` | The last release of a minor version |
+  | `main` | The last commit of `main`. It can be unstable. |
+  | `sha-<commit>` | One commit |
+
+  To build the image locally: `docker build --tag pocket-print .`
+
+## Release
+
+Add each notable change to the `Unreleased` section of `CHANGELOG.md`. To make a release from a
+clean `main` branch:
+
+```sh
+npm version minor --no-git-tag-version
+git commit -am 'Release 0.2.0'
+git tag -a v0.2.0 -m 'Release 0.2.0'
+git push origin main v0.2.0
+```
+
+The first command refuses a release when the `Unreleased` section is empty. Otherwise it changes
+the version in `package.json` and `package-lock.json`, and moves the unreleased changes to a
+section for the new version. It does not use git.
+
+For the tag, the CI checks that the tag, the version and the changelog agree. It then publishes
+the image and a GitHub release with the notes of the changelog. GitHub Pages follows `main`, not
+the releases.
 
 ## First hardware test
 

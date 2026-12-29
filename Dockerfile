@@ -24,5 +24,5 @@ FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c86
 COPY --from=server /out/server /server
 USER nonroot:nonroot
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s CMD ["/server", "-healthcheck"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s CMD ["/server", "-healthcheck"]
 ENTRYPOINT ["/server"]
