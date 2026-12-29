@@ -1,0 +1,20 @@
+{
+  "name": "pocket-print",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Print photos on the Xiaomi Mi Portable Photo Printer from a browser, over Web Serial.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
