@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+# Never commit secrets or captures.
+.env*
+*.keystream
+*.pklg
+*.btsnoop

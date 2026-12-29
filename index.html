@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#1d1d1f" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Pocket Print</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Pocket Print</h1>
+        <p class="sub">Photo prints from the browser, over Bluetooth.</p>
+      </header>
+
+      <p id="support" class="banner" hidden></p>
+
+      <section id="token-section" aria-labelledby="token-title">
+        <h2 id="token-title">Token</h2>
+        <form id="token-form" autocomplete="off">
+          <div class="row">
+            <input
+              id="token"
+              type="password"
+              inputmode="text"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="24 hexadecimal characters"
+              aria-describedby="token-state"
+            />
+            <button id="token-toggle" type="button" class="ghost" aria-pressed="false">Show</button>
+          </div>
+          <label class="check">
+            <input id="remember" type="checkbox" />
+            Remember on this device
+          </label>
+          <p class="hint">
+            The browser keeps a remembered token in local storage. That storage is not a hardware vault: a
+            script that runs on this origin can read it.
+          </p>
+          <button id="forget" type="button" class="ghost">Forget the token</button>
+        </form>
+        <p id="token-state" class="state" aria-live="polite"></p>
+      </section>
+
+      <section id="printer-card" class="printer-card" aria-labelledby="printer-title" data-link="off">
+        <h2 id="printer-title" class="visually-hidden">Printer</h2>
+        <div class="device" aria-hidden="true">
+          <svg class="device-body" viewBox="0 0 240 150">
+            <rect class="shell" x="2" y="2" width="236" height="146" rx="30" />
+            <rect class="panel" x="22" y="20" width="196" height="96" rx="18" />
+            <circle id="device-led" class="led" cx="206" cy="132" r="5" />
+            <rect class="slot" x="50" y="140" width="140" height="6" rx="3" />
+          </svg>
+          <div class="paper-path">
+            <div id="paper" class="paper" data-stage="none">
+              <img id="paper-img" alt="" />
+            </div>
+          </div>
+        </div>
+
+        <div class="chips">
+          <span id="chip-state" class="chip">Not connected</span>
+          <span id="chip-battery" class="chip" hidden>
+            <svg class="battery" viewBox="0 0 30 16" aria-hidden="true">
+              <rect class="battery-case" x="1" y="1" width="24" height="14" rx="3" />
+              <rect class="battery-tip" x="26" y="5" width="3" height="6" rx="1" />
+              <rect class="bar" x="4" y="4" width="5" height="8" rx="1" />
+              <rect class="bar" x="10.5" y="4" width="5" height="8" rx="1" />
+              <rect class="bar" x="17" y="4" width="5" height="8" rx="1" />
+              <path id="battery-bolt" class="bolt" d="M15 1 9 9h5l-2 6 7-9h-5z" />
+            </svg>
+            <span id="battery-text"></span>
+          </span>
+        </div>
+
+        <p id="link-state" class="state center" aria-live="polite"></p>
+        <progress id="print-progress" max="1" value="0" hidden></progress>
+        <p id="print-state" class="state center" aria-live="polite"></p>
+
+        <details class="more">
+          <summary>Details</summary>
+          <dl id="status" class="status"></dl>
+          <div class="row spaced">
+            <button id="read-status" type="button" class="ghost" disabled>Read status</button>
+            <button id="read-info" type="button" class="ghost" disabled>Device info</button>
+          </div>
+          <label class="check small">
+            <input id="show-all" type="checkbox" />
+            Show all serial ports
+          </label>
+        </details>
+      </section>
+
+      <section aria-labelledby="photo-title">
+        <h2 id="photo-title">Photo</h2>
+        <label class="file-button">
+          <input id="photo-input" type="file" accept="image/*" />
+          Choose a photo
+        </label>
+        <figure id="preview-frame" class="preview" hidden>
+          <img id="preview" alt="Print preview, 1040 × 1560 pixels" />
+        </figure>
+        <div id="photo-controls" class="row spaced" hidden>
+          <button id="rotate" type="button" class="ghost">Rotate 90°</button>
+          <button id="fit" type="button" class="ghost" aria-pressed="false">Show whole photo</button>
+        </div>
+        <p id="photo-state" class="state" aria-live="polite"></p>
+      </section>
+
+      <details class="card diagnostics">
+        <summary>Diagnostics</summary>
+        <p class="hint">The report contains no token and no device identifier. Read it before you share it.</p>
+        <div class="row">
+          <button id="copy-log" type="button" class="ghost">Copy report</button>
+          <button id="clear-log" type="button" class="ghost">Clear</button>
+        </div>
+        <ol id="log" class="log"></ol>
+      </details>
+    </main>
+
+    <footer class="actions">
+      <div class="row">
+        <button id="connect" type="button">Connect</button>
+        <button id="disconnect" type="button" disabled>Disconnect</button>
+      </div>
+      <button id="print" type="button" class="primary" disabled>Print</button>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
