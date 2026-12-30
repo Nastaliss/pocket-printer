@@ -140,6 +140,21 @@ describe("PrinterSession", () => {
       expect(printer.decoded).toHaveLength(0);
     });
 
+    it("fails a request and closes the link when a write stalls", async () => {
+      const printer = standardPrinter();
+      const onClose = vi.fn();
+      const { session } = await open(printer, SYNTHETIC_KEY, onClose);
+      printer.write = () => new Promise<void>(() => undefined);
+      const first = readStatus(session);
+      const second = readStatus(session);
+      const firstFails = expect(first).rejects.toMatchObject({ kind: "timeout" });
+      const secondFails = expect(second).rejects.toBeInstanceOf(PrinterError);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await firstFails;
+      await secondFails;
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
     it("keeps the link alive with mixed_status, then releases it after the idle limit", async () => {
       const printer = standardPrinter();
       const { session, log } = await open(printer);

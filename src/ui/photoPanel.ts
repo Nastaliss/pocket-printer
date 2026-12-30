@@ -62,17 +62,26 @@ export class PhotoPanel {
   }
 
   private async load(file: File): Promise<void> {
+    // A newer choice also makes the pending encode of the old photo stale.
+    const generation = ++this.generation;
     this.image?.close();
     this.image = undefined;
     this.jpeg = undefined;
+    let image: ImageBitmap;
     try {
-      this.image = await loadImage(file);
+      image = await loadImage(file);
     } catch (e) {
+      if (generation !== this.generation) return;
       this.showState(`This file cannot be read as an image (${file.type || "unknown type"}).`, true);
       this.log.warn(`Image decode failed: ${e instanceof Error ? e.message : String(e)}`);
       this.onChange();
       return;
     }
+    if (generation !== this.generation) {
+      image.close();
+      return;
+    }
+    this.image = image;
     this.layout = { rotation: autoRotation(this.image.width, this.image.height), fit: this.layout.fit };
     this.log.info(`Photo loaded: ${this.image.width} × ${this.image.height} px, ${file.type || "unknown type"}.`);
     await this.render();

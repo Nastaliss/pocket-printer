@@ -3,12 +3,15 @@ const STORAGE_KEY = "pocket-print.token";
 /**
  * Keeps the token in memory. With `remember`, it also writes the token to
  * localStorage, which any script on this origin can read.
+ * When the browser blocks storage, the token stays in memory only.
  */
 export class TokenStore {
   private value = "";
+  private readonly storage: Storage | undefined;
 
-  constructor(private readonly storage: Storage | undefined = globalThis.localStorage) {
-    this.value = this.storage?.getItem(STORAGE_KEY) ?? "";
+  constructor(storage?: Storage) {
+    this.storage = storage ?? defaultStorage();
+    this.value = this.read() ?? "";
   }
 
   get token(): string {
@@ -16,17 +19,39 @@ export class TokenStore {
   }
 
   get isRemembered(): boolean {
-    return this.storage?.getItem(STORAGE_KEY) != null;
+    return this.read() != null;
   }
 
   set(token: string, remember: boolean): void {
     this.value = token;
-    if (remember && token) this.storage?.setItem(STORAGE_KEY, token);
-    else this.storage?.removeItem(STORAGE_KEY);
+    this.attempt((s) => (remember && token ? s.setItem(STORAGE_KEY, token) : s.removeItem(STORAGE_KEY)));
   }
 
   forget(): void {
     this.value = "";
-    this.storage?.removeItem(STORAGE_KEY);
+    this.attempt((s) => s.removeItem(STORAGE_KEY));
+  }
+
+  private read(): string | null {
+    let stored: string | null = null;
+    this.attempt((s) => (stored = s.getItem(STORAGE_KEY)));
+    return stored;
+  }
+
+  private attempt(op: (storage: Storage) => unknown): void {
+    if (!this.storage) return;
+    try {
+      op(this.storage);
+    } catch {
+      // Blocked storage or a full quota: memory keeps the token.
+    }
+  }
+}
+
+function defaultStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
   }
 }

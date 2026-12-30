@@ -69,6 +69,8 @@ interface Pending {
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
+/** A frame is at most 950 bytes: a write that takes this long means a dead link. */
+const WRITE_TIMEOUT_MS = 10_000;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 const encoder = new TextEncoder();
 
@@ -185,10 +187,23 @@ export class PrinterSession {
       pkgTotal,
       pkgNum,
     });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stalled = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new PrinterError("timeout", "A write to the printer stalled.")), WRITE_TIMEOUT_MS);
+    });
+    const write = this.transport.write(frame);
+    write.catch(() => undefined);
     try {
-      await this.transport.write(frame);
+      await Promise.race([write, stalled]);
     } catch (e) {
+      if (e instanceof PrinterError) {
+        this.failPending(e);
+        void this.close();
+        throw e;
+      }
       throw new PrinterError("closed", `Write failed: ${errorText(e)}`);
+    } finally {
+      clearTimeout(timer);
     }
     this.lastActivity = Date.now();
   }

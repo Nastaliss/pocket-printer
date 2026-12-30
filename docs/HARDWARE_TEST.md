@@ -22,7 +22,7 @@ This test does not print.
 
 ## 2. Open the app
 
-Use the GitHub Pages URL, or the USB procedure in the [README](../README.md#serve-the-app-to-a-phone).
+Use the GitHub Pages URL, or the USB procedure in the [README](../README.md#hosting).
 Use Chrome 138 or later (*Settings → About Chrome*).
 
 If a red banner tells you that Web Serial is not available, stop. Copy the report (step 5).

@@ -44,6 +44,36 @@
           <button id="forget" type="button" class="ghost">Forget the token</button>
         </form>
         <p id="token-state" class="state" aria-live="polite"></p>
+
+        <details class="more help">
+          <summary>How to get the token</summary>
+          <p>
+            The printer encrypts each message with its own key: the Xiaomi device token, 24 hexadecimal
+            characters. The token never goes over Bluetooth. Xiaomi keeps it in your account.
+          </p>
+          <ol>
+            <li>Add the printer to the Xiaomi Home app once, with your Xiaomi account.</li>
+            <li>
+              On a computer, get
+              <a href="https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor" target="_blank" rel="noopener noreferrer">Xiaomi Cloud Tokens Extractor</a>
+              and run it.
+            </li>
+            <li>Log in with your Xiaomi account.</li>
+            <li>Choose the server of your account region, or let the tool search all the servers.</li>
+            <li>In the list, find the model <code>hannto.printer.basil</code>, and copy its <code>TOKEN</code>.</li>
+            <li>Paste the token in the field above.</li>
+          </ol>
+          <p>
+            If Home Assistant already has your Xiaomi account in the Xiaomi Miot Auto integration, the
+            <a href="https://github.com/fliptheweb/mi-portable-photo-printer/blob/main/docs/GET_KEY.md" target="_blank" rel="noopener noreferrer">mizink guide</a>
+            shows how to read the token from its cache.
+          </p>
+          <p class="hint">
+            The tool asks for your Xiaomi password. Run it on your own computer, from its official repository.
+            Do not give the token to other people: it gives full control of the printer. This page sends it
+            nowhere.
+          </p>
+        </details>
       </section>
 
       <section id="printer-card" class="printer-card" aria-labelledby="printer-title" data-link="off">
@@ -78,6 +108,10 @@
         </div>
 
         <p id="link-state" class="state center" aria-live="polite"></p>
+        <div class="card-action">
+          <button id="connect" type="button" class="primary">Connect</button>
+          <button id="disconnect" type="button" class="ghost link" hidden>Disconnect</button>
+        </div>
         <progress id="print-progress" max="1" value="0" hidden></progress>
         <p id="print-state" class="state center" aria-live="polite"></p>
 
@@ -123,10 +157,6 @@
     </main>
 
     <footer class="actions">
-      <div class="row">
-        <button id="connect" type="button">Connect</button>
-        <button id="disconnect" type="button" disabled>Disconnect</button>
-      </div>
       <button id="print" type="button" class="primary" disabled>Print</button>
     </footer>
 

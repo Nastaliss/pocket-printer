@@ -15,8 +15,11 @@ interface Scenario {
   confirmReply?: unknown;
   /** Drop the link when this method arrives. */
   dropOn?: string;
-  /** mixed_status replies after confirm_job, the last one repeats. */
+  /** mixed_status replies after confirm_job, the last one repeats. "category/sub/error" sets an error. */
   phases?: string[];
+  /** The `error` field of mixed_status once the last phase is reached. */
+  errorAtEnd?: unknown;
+  rejectJobWith?: unknown;
 }
 
 function scenarioPrinter(s: Scenario = {}) {
@@ -33,6 +36,7 @@ function scenarioPrinter(s: Scenario = {}) {
       case "clean_data":
         return undefined;
       case "print_job":
+        if (s.rejectJobWith) return { id: req.id, error: s.rejectJobWith };
         if (s.rejectJob) return { id: req.id, error: { code: -1, message: "nope" } };
         if (busy-- > 0) return { id: req.id, error: { code: ERR_BUSY } };
         return { id: req.id, result: { job_id: JOB_ID } };
@@ -45,11 +49,13 @@ function scenarioPrinter(s: Scenario = {}) {
       }
       case "mixed_status": {
         const phase = confirmed ? phases[Math.min(poll++, phases.length - 1)]! : "idle/init";
-        const [category, sub_category] = phase.split("/");
+        const [category, sub_category, phaseError] = phase.split("/");
         if (confirmed && poll === phases.length) {
           queueMicrotask(() => printer.send({ method: "event.big_data", params: { total: { printed: 7 } } }));
         }
-        return { id: req.id, result: { category, sub_category, error: 0, battery: 3 } };
+        const error =
+          s.errorAtEnd !== undefined && poll >= phases.length ? s.errorAtEnd : phaseError ? Number(phaseError) : 0;
+        return { id: req.id, result: { category, sub_category, error, battery: 3 } };
       }
       default:
         return undefined;
@@ -126,9 +132,45 @@ describe("printJpeg", () => {
   });
 
   it("reports a refused confirmation as not printed", async () => {
-    const printer = scenarioPrinter({ confirmReply: { result: ["FAIL"] } });
+    const printer = scenarioPrinter({ confirmReply: { error: { code: -2, message: "refused" } } });
     const session = await openSession(printer);
     await expect(printJpeg(session, fakeJpeg(10), FAST)).rejects.toMatchObject({ stage: "confirm", certainty: "not-printed" });
+  });
+
+  it("reports an unexpected confirmation reply as an unknown result", async () => {
+    for (const confirmReply of [{ result: ["FAIL"] }, { result: {} }]) {
+      const printer = scenarioPrinter({ confirmReply });
+      const session = await openSession(printer);
+      await expect(printJpeg(session, fakeJpeg(10), FAST)).rejects.toMatchObject({
+        stage: "confirm",
+        certainty: "unknown",
+      });
+    }
+  });
+
+  it("reports an unknown result when the job ends with a printer error", async () => {
+    const printer = scenarioPrinter({ errorAtEnd: 3 });
+    const session = await openSession(printer);
+    await expect(printJpeg(session, fakeJpeg(10), FAST)).rejects.toMatchObject({
+      stage: "wait",
+      certainty: "unknown",
+      message: expect.stringContaining("error 3"),
+    });
+  });
+
+  it("ignores a printer error that clears before the end of the job", async () => {
+    const printer = scenarioPrinter({ phases: ["processing/decoding/5", "processing/printing", "idle/idle"] });
+    const session = await openSession(printer);
+    await expect(printJpeg(session, fakeJpeg(10), FAST)).resolves.toMatchObject({ jobId: JOB_ID });
+  });
+
+  it("removes device identifiers from a refusal message", async () => {
+    const printer = scenarioPrinter({ rejectJobWith: { code: -1, did: "123456", mac: "AA:BB:CC:DD:EE:FF" } });
+    const session = await openSession(printer);
+    const err = (await printJpeg(session, fakeJpeg(10), FAST).catch((e: unknown) => e)) as Error;
+    expect(err.message).toContain("[redacted]");
+    expect(err.message).not.toContain("123456");
+    expect(err.message).not.toContain("AA:BB");
   });
 
   it("reports an unknown result when the link drops after confirm_job", async () => {

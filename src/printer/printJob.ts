@@ -1,5 +1,6 @@
 // Print cycle. Ported from mizink/printer.py print_image (MIT, mizink contributors).
 
+import { redact } from "../diagnostics/log";
 import { readStatus, type PrinterStatus } from "./commands";
 import { PrinterError, delay, type PrinterSession, type RpcReply } from "./session";
 
@@ -107,7 +108,7 @@ async function startJob(session: PrinterSession, fileSize: number, copies: numbe
     const reason =
       code === ERR_BUSY
         ? `The printer stayed busy for more than ${busyTimeoutMs / 1000} s (error ${ERR_BUSY}).`
-        : `The printer refused the job: ${JSON.stringify(reply.error ?? reply.result)}.`;
+        : `The printer refused the job: ${JSON.stringify(redact(reply.error ?? reply.result))}.`;
     throw new PrintFailure("start", "not-printed", reason);
   }
 }
@@ -121,9 +122,13 @@ async function confirmJob(session: PrinterSession, jobId: number): Promise<void>
     throw new PrintFailure("confirm", "unknown", `No answer to confirm_job: ${message(e)}`, jobId);
   }
   const result = reply.result;
-  if (!(Array.isArray(result) && result[0] === "OK")) {
-    throw new PrintFailure("confirm", "not-printed", `confirm_job was refused: ${JSON.stringify(reply)}.`, jobId);
+  if (Array.isArray(result) && result[0] === "OK") return;
+  const detail = JSON.stringify(redact(reply));
+  // Only an explicit error proves a refusal. Another reply can come from a printer that prints.
+  if (reply.error !== undefined) {
+    throw new PrintFailure("confirm", "not-printed", `confirm_job was refused: ${detail}.`, jobId);
   }
+  throw new PrintFailure("confirm", "unknown", `Unexpected reply to confirm_job: ${detail}.`, jobId);
 }
 
 async function waitForFinish(
@@ -150,7 +155,13 @@ async function waitForFinish(
     const jobState = typeof jobInfo.job_state === "string" ? jobInfo.job_state : undefined;
     progress({ stage: "wait", jobId, status, jobState });
     if (status.category === "processing") seenProcessing = true;
-    if (jobState === "finished" || (status.category === "idle" && seenProcessing)) return jobInfo;
+    if (jobState === "finished" || (status.category === "idle" && seenProcessing)) {
+      // The error is checked only at the end: a transient error during the job must not stop the wait.
+      if (status.error !== undefined && status.error !== 0) {
+        throw new PrintFailure("wait", "unknown", `The job ended with printer error ${JSON.stringify(status.error)}.`, jobId);
+      }
+      return jobInfo;
+    }
   }
   throw new PrintFailure("wait", "unknown", "The job did not finish in time.", jobId);
 }

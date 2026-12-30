@@ -42,7 +42,7 @@ body {
 main {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1rem 1rem 10rem;
+  padding: 1rem 1rem 6rem;
 }
 
 header h1 {
@@ -263,6 +263,47 @@ progress {
   max-width: 34rem;
   width: 100%;
   margin: 0 auto;
+}
+
+.card-action {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.card-action .primary {
+  min-width: 12rem;
+}
+
+button.link {
+  min-height: 2.5rem;
+  border: none;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.help {
+  font-size: 0.9375rem;
+}
+
+.help ol {
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.help li {
+  margin: 0.25rem 0;
+}
+
+.help a {
+  color: var(--accent);
+}
+
+.help code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
 }
 
 .visually-hidden {

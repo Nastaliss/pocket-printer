@@ -101,4 +101,20 @@ describe("TokenStore", () => {
     expect(storage.length).toBe(0);
     expect(new TokenStore(storage).token).toBe("");
   });
+
+  it("keeps the token in memory when the browser blocks storage", () => {
+    const blocked = new MemoryStorage();
+    const deny = () => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    };
+    blocked.getItem = deny;
+    blocked.setItem = deny;
+    blocked.removeItem = deny;
+    const store = new TokenStore(blocked);
+    expect(store.token).toBe("");
+    store.set(TOKEN, true);
+    expect(store.token).toBe(TOKEN);
+    expect(store.isRemembered).toBe(false);
+    expect(() => store.forget()).not.toThrow();
+  });
 });

@@ -21,7 +21,11 @@ declare const __UPSTREAM_COMMIT__: string;
 export class App {
   private readonly log = new DiagnosticLog();
   private readonly tokens = new TokenStore();
-  private readonly photo = new PhotoPanel(this.log, () => this.renderLink());
+  private readonly photo = new PhotoPanel(this.log, () => {
+    // Work on the photo counts as activity: the link must stay open for the print.
+    this.keepAlive?.noteUserAction();
+    this.renderLink();
+  });
   private readonly card = new PrinterCard();
   private readonly printPanel = new PrintPanel(this.log, this.card, (status) => this.showStatus(status));
   private session?: PrinterSession;
@@ -199,6 +203,10 @@ export class App {
     this.keepAlive?.stop();
     this.keepAlive = undefined;
     this.session = undefined;
+    // The next printer, or the same one later, can have another battery level.
+    this.status = {};
+    this.statusTime = undefined;
+    this.info = {};
     this.renderLink();
   }
 
@@ -279,10 +287,14 @@ export class App {
 
   private renderLink(message?: string, bad = false): void {
     const open = this.session?.isOpen ?? false;
-    this.ui.print.disabled = !open || this.printing || this.connecting || !this.photo.printable;
+    // A print needs a fresh status: the battery check before the print uses it.
+    const statusKnown = this.statusTime !== undefined;
+    this.ui.print.disabled = !open || !statusKnown || this.printing || this.connecting || !this.photo.printable;
     this.ui.print.textContent = this.printing ? "Printing…" : "Print";
-    this.ui.connect.disabled = open || this.connecting;
-    this.ui.disconnect.disabled = !open;
+    this.ui.connect.hidden = open;
+    this.ui.connect.disabled = this.connecting;
+    this.ui.connect.textContent = this.connecting ? "Connecting…" : "Connect";
+    this.ui.disconnect.hidden = !open;
     this.ui.readStatus.disabled = !open;
     this.ui.readInfo.disabled = !open;
     this.ui.tokenSection.hidden = open;
